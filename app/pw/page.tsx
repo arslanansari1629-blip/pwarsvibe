@@ -2,10 +2,43 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { FILTER_TABS, type Batch, type FilterTag } from "@/lib/data";
+import { FILTER_TABS, normalizeBatch, type Batch, type FilterTag } from "@/lib/data";
 import BatchCard from "@/components/BatchCard";
 
-const PAGE_SIZE = 24;
+const PAGE_SIZE = 500;
+const UPSTREAM = "https://nexuslearnings.ai.studio/api/batches";
+
+type Fetched = { batches: Batch[]; total: number; hasMore: boolean; source: string };
+
+// Fetch one page: try the browser→upstream request first (works in the
+// preview because the source site calls this API from the browser), then
+// fall back to our own server proxy (which itself falls back when offline).
+async function fetchOne(pg: number): Promise<Fetched> {
+  const qs = `limit=${PAGE_SIZE}&page=${pg}`;
+  try {
+    const res = await fetch(`${UPSTREAM}?${qs}`, { cache: "no-store" });
+    if (res.ok) {
+      const j = await res.json();
+      const raw = (j.batches || []).map(normalizeBatch);
+      return {
+        batches: raw,
+        total: j.total ?? raw.length,
+        hasMore: !!j.hasMore,
+        source: "live",
+      };
+    }
+  } catch {
+    /* CORS / network — fall through to proxy */
+  }
+  const res = await fetch(`/api/batches?${qs}`);
+  const d = await res.json();
+  return {
+    batches: d.batches || [],
+    total: d.total ?? 0,
+    hasMore: !!d.hasMore,
+    source: d.source || "fallback",
+  };
+}
 
 export default function BatchesPage() {
   const [batches, setBatches] = useState<Batch[]>([]);
@@ -19,12 +52,12 @@ export default function BatchesPage() {
   const [query, setQuery] = useState("");
 
   const load = useCallback(async (pg: number, replace: boolean) => {
-    const res = await fetch(`/api/batches?page=${pg}&limit=${PAGE_SIZE}`);
-    const d = await res.json();
-    setSource(d.source);
-    setTotal(d.total ?? 0);
-    setHasMore(!!d.hasMore);
-    setBatches((prev) => (replace ? d.batches ?? [] : [...prev, ...(d.batches ?? [])]));
+    const d = await fetchOne(pg);
+    setSource(d.source as "live" | "fallback");
+    setTotal(d.total);
+    setHasMore(d.hasMore);
+    setBatches((prev) => (replace ? d.batches : [...prev, ...d.batches]));
+    return d;
   }, []);
 
   useEffect(() => {
@@ -34,9 +67,33 @@ export default function BatchesPage() {
   const loadMore = async () => {
     if (loadingMore || !hasMore) return;
     setLoadingMore(true);
-    await load(page + 1, false);
-    setPage((p) => p + 1);
+    const d = await load(page + 1, false);
+    if (d.hasMore) setPage((p) => p + 1);
     setLoadingMore(false);
+  };
+
+  // Load the entire catalogue in one go (used by "Load all batches").
+  const loadAll = async () => {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    let pg = page;
+    try {
+      while (true) {
+        const next = pg + 1;
+        const d = await fetchOne(next);
+        if (!d.batches.length) break;
+        setBatches((prev) => [...prev, ...d.batches]);
+        pg = next;
+        setPage(next);
+        setTotal(d.total);
+        if (!d.hasMore) {
+          setHasMore(false);
+          break;
+        }
+      }
+    } finally {
+      setLoadingMore(false);
+    }
   };
 
   const filtered = useMemo(() => {
@@ -81,7 +138,7 @@ export default function BatchesPage() {
         <h2 className="text-xl font-bold text-slate-900">
           {loading
             ? "Loading batches…"
-            : `${filtered.length} of ${total.toLocaleString()} batches`}
+            : `${filtered.length.toLocaleString()} of ${total.toLocaleString()} batches`}
           {!loading && (
             <span className="ml-2 align-middle text-xs font-normal text-slate-400">
               {source === "live" ? "live from API" : "cached"}
@@ -154,9 +211,14 @@ export default function BatchesPage() {
 
       {hasMore && (
         <div className="mt-8 flex flex-col items-center gap-3">
-          <button onClick={loadMore} disabled={loadingMore} className="btn-primary disabled:opacity-60">
-            {loadingMore ? "Loading…" : `Load More Batches`}
-          </button>
+          <div className="flex flex-wrap justify-center gap-3">
+            <button onClick={loadMore} disabled={loadingMore} className="btn-primary disabled:opacity-60">
+              {loadingMore ? "Loading…" : "Load More Batches"}
+            </button>
+            <button onClick={loadAll} disabled={loadingMore} className="btn-ghost disabled:opacity-60">
+              Load all batches
+            </button>
+          </div>
           <p className="text-xs text-slate-400">
             Showing {batches.length.toLocaleString()} of {total.toLocaleString()}
           </p>
