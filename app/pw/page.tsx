@@ -1,39 +1,43 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { FILTER_TABS, type Batch, type FilterTag } from "@/lib/data";
 import BatchCard from "@/components/BatchCard";
 
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 24;
 
 export default function BatchesPage() {
   const [batches, setBatches] = useState<Batch[]>([]);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [source, setSource] = useState<"live" | "fallback">("fallback");
   const [active, setActive] = useState<FilterTag>("All");
   const [query, setQuery] = useState("");
-  const [visible, setVisible] = useState(PAGE_SIZE);
+
+  const load = useCallback(async (pg: number, replace: boolean) => {
+    const res = await fetch(`/api/batches?page=${pg}&limit=${PAGE_SIZE}`);
+    const d = await res.json();
+    setSource(d.source);
+    setTotal(d.total ?? 0);
+    setHasMore(!!d.hasMore);
+    setBatches((prev) => (replace ? d.batches ?? [] : [...prev, ...(d.batches ?? [])]));
+  }, []);
 
   useEffect(() => {
-    let alive = true;
-    fetch("/api/batches")
-      .then((r) => r.json())
-      .then((d) => {
-        if (!alive) return;
-        setBatches(d.batches ?? []);
-        setSource(d.source ?? "fallback");
-      })
-      .catch(() => {
-        if (alive) setBatches([]);
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
+    load(1, true).finally(() => setLoading(false));
+  }, [load]);
+
+  const loadMore = async () => {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    await load(page + 1, false);
+    setPage((p) => p + 1);
+    setLoadingMore(false);
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -48,9 +52,6 @@ export default function BatchesPage() {
       return tagOk && queryOk;
     });
   }, [active, query, batches]);
-
-  const shown = filtered.slice(0, visible);
-  const hasMore = visible < filtered.length;
 
   return (
     <div className="container-page py-8">
@@ -80,7 +81,7 @@ export default function BatchesPage() {
         <h2 className="text-xl font-bold text-slate-900">
           {loading
             ? "Loading batches…"
-            : `${filtered.length} ${filtered.length === 1 ? "Batch" : "Batches"} available`}
+            : `${filtered.length} of ${total.toLocaleString()} batches`}
           {!loading && (
             <span className="ml-2 align-middle text-xs font-normal text-slate-400">
               {source === "live" ? "live from API" : "cached"}
@@ -93,10 +94,7 @@ export default function BatchesPage() {
           </span>
           <input
             value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setVisible(PAGE_SIZE);
-            }}
+            onChange={(e) => setQuery(e.target.value)}
             placeholder="Search for batches…"
             className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-700 shadow-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
           />
@@ -108,10 +106,7 @@ export default function BatchesPage() {
         {FILTER_TABS.map((tab) => (
           <button
             key={tab}
-            onClick={() => {
-              setActive(tab);
-              setVisible(PAGE_SIZE);
-            }}
+            onClick={() => setActive(tab)}
             className={
               "whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition " +
               (active === tab
@@ -131,9 +126,9 @@ export default function BatchesPage() {
             <div key={i} className="h-80 animate-pulse rounded-xl bg-slate-200/70" />
           ))}
         </div>
-      ) : shown.length > 0 ? (
+      ) : filtered.length > 0 ? (
         <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {shown.map((batch) => (
+          {filtered.map((batch) => (
             <BatchCard key={batch.id} batch={batch} />
           ))}
         </div>
@@ -149,7 +144,6 @@ export default function BatchesPage() {
             onClick={() => {
               setActive("All");
               setQuery("");
-              setVisible(PAGE_SIZE);
             }}
             className="btn-ghost mt-4"
           >
@@ -159,16 +153,16 @@ export default function BatchesPage() {
       )}
 
       {hasMore && (
-        <div className="mt-8 flex justify-center">
-          <button
-            onClick={() => setVisible((v) => v + PAGE_SIZE)}
-            className="btn-primary"
-          >
-            Load More (+{Math.min(PAGE_SIZE, filtered.length - visible)} Batches)
+        <div className="mt-8 flex flex-col items-center gap-3">
+          <button onClick={loadMore} disabled={loadingMore} className="btn-primary disabled:opacity-60">
+            {loadingMore ? "Loading…" : `Load More Batches`}
           </button>
+          <p className="text-xs text-slate-400">
+            Showing {batches.length.toLocaleString()} of {total.toLocaleString()}
+          </p>
         </div>
       )}
-      {!hasMore && shown.length > 0 && (
+      {!hasMore && batches.length > 0 && (
         <p className="mt-8 text-center text-sm text-slate-400">✨ All batches loaded</p>
       )}
     </div>

@@ -129,20 +129,58 @@ export function normalizeBatch(a: ApiBatch): Batch {
   return { ...base, filters: deriveFilters(base) };
 }
 
-// ---- Fetch batches: live API when reachable, else baked-in fallback ----
+// ---- Paginated fetch: streams the full 14,719-batch catalogue ----
+export type BatchesPage = {
+  batches: Batch[];
+  total: number;
+  page: number;
+  limit: number;
+  hasMore: boolean;
+  source: "live" | "fallback";
+};
+
+export const PAGE_LIMIT = 100;
+
+export async function fetchPage(
+  page = 1,
+  limit = PAGE_LIMIT
+): Promise<BatchesPage> {
+  try {
+    const url = `https://nexuslearnings.ai.studio/api/batches?limit=${limit}&page=${page}`;
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) throw new Error("upstream error");
+    const json = await res.json();
+    const batches = (json.batches as ApiBatch[]).map(normalizeBatch);
+    return {
+      batches,
+      total: json.total ?? batches.length,
+      page: json.page ?? page,
+      limit: json.limit ?? limit,
+      hasMore: json.hasMore ?? false,
+      source: "live",
+    };
+  } catch {
+    // No egress (e.g. local sandbox): serve the baked-in real batches on page 1.
+    if (page === 1) {
+      return {
+        batches: FALLBACK_BATCHES,
+        total: FALLBACK_BATCHES.length,
+        page: 1,
+        limit,
+        hasMore: false,
+        source: "fallback",
+      };
+    }
+    return { batches: [], total: 0, page, limit, hasMore: false, source: "fallback" };
+  }
+}
+
 export async function fetchBatches(): Promise<{
   batches: Batch[];
   source: "live" | "fallback";
 }> {
-  try {
-    const res = await fetch(API_URL, { cache: "no-store" });
-    if (!res.ok) throw new Error("upstream error");
-    const json = await res.json();
-    const batches = (json.batches as ApiBatch[]).map(normalizeBatch);
-    return { batches, source: "live" };
-  } catch {
-    return { batches: FALLBACK_BATCHES, source: "fallback" };
-  }
+  const p = await fetchPage(1);
+  return { batches: p.batches, source: p.source };
 }
 
 export async function getBatchById(id: string): Promise<Batch | undefined> {

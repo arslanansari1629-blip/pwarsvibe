@@ -4,8 +4,18 @@ import type { Batch } from "@/lib/data";
 
 export default function BatchCard({ batch }: { batch: Batch }) {
   const examLabel = batch.exam || "Academic & Competitive";
+  const remember = () => {
+    try {
+      sessionStorage.setItem("pw_batch_" + batch.id, JSON.stringify(batch));
+    } catch {
+      /* ignore */
+    }
+  };
   return (
-    <div className="card group flex flex-col overflow-hidden hover:-translate-y-1 hover:shadow-cardHover">
+    <div
+      onClick={remember}
+      className="card group flex flex-col overflow-hidden hover:-translate-y-1 hover:shadow-cardHover"
+    >
       <div className="relative">
         <Image
           src={batch.photo}
