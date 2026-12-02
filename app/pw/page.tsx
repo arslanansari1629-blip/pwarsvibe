@@ -1,29 +1,53 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { BATCHES, FILTER_TABS, type FilterTag } from "@/lib/data";
+import { FILTER_TABS, type Batch, type FilterTag } from "@/lib/data";
 import BatchCard from "@/components/BatchCard";
 
 const PAGE_SIZE = 8;
 
 export default function BatchesPage() {
+  const [batches, setBatches] = useState<Batch[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [source, setSource] = useState<"live" | "fallback">("fallback");
   const [active, setActive] = useState<FilterTag>("All");
   const [query, setQuery] = useState("");
   const [visible, setVisible] = useState(PAGE_SIZE);
 
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/batches")
+      .then((r) => r.json())
+      .then((d) => {
+        if (!alive) return;
+        setBatches(d.batches ?? []);
+        setSource(d.source ?? "fallback");
+      })
+      .catch(() => {
+        if (alive) setBatches([]);
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return BATCHES.filter((b) => {
+    return batches.filter((b) => {
       const tagOk = active === "All" || b.filters.includes(active);
       const queryOk =
         !q ||
         b.name.toLowerCase().includes(q) ||
-        b.exam.toLowerCase().includes(q) ||
-        b.language.toLowerCase().includes(q);
+        (b.exam || "").toLowerCase().includes(q) ||
+        b.language.toLowerCase().includes(q) ||
+        b.byName.toLowerCase().includes(q);
       return tagOk && queryOk;
     });
-  }, [active, query]);
+  }, [active, query, batches]);
 
   const shown = filtered.slice(0, visible);
   const hasMore = visible < filtered.length;
@@ -35,9 +59,7 @@ export default function BatchesPage() {
         <p className="text-sm font-semibold uppercase tracking-wider text-brand-100">
           NEXUS Learning
         </p>
-        <h1 className="mt-2 text-3xl font-extrabold sm:text-4xl">
-          All Batches
-        </h1>
+        <h1 className="mt-2 text-3xl font-extrabold sm:text-4xl">All Batches</h1>
         <p className="mt-3 max-w-2xl text-brand-50/90">
           Live interactive batches for JEE, NEET, GATE, UPSC and school
           excellence — taught by India&apos;s top faculty. Enroll free and start
@@ -53,10 +75,17 @@ export default function BatchesPage() {
         </div>
       </section>
 
-      {/* Search */}
+      {/* Search + count */}
       <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-xl font-bold text-slate-900">
-          {filtered.length} {filtered.length === 1 ? "Batch" : "Batches"} available
+          {loading
+            ? "Loading batches…"
+            : `${filtered.length} ${filtered.length === 1 ? "Batch" : "Batches"} available`}
+          {!loading && (
+            <span className="ml-2 align-middle text-xs font-normal text-slate-400">
+              {source === "live" ? "live from API" : "cached"}
+            </span>
+          )}
         </h2>
         <div className="relative w-full sm:max-w-xs">
           <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
@@ -95,8 +124,14 @@ export default function BatchesPage() {
         ))}
       </div>
 
-      {/* Grid */}
-      {shown.length > 0 ? (
+      {/* Grid / states */}
+      {loading ? (
+        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="h-80 animate-pulse rounded-xl bg-slate-200/70" />
+          ))}
+        </div>
+      ) : shown.length > 0 ? (
         <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {shown.map((batch) => (
             <BatchCard key={batch.id} batch={batch} />
@@ -105,9 +140,7 @@ export default function BatchesPage() {
       ) : (
         <div className="mt-10 flex flex-col items-center rounded-xl border border-dashed border-slate-300 bg-white py-16 text-center">
           <div className="text-4xl">🔍</div>
-          <h3 className="mt-3 text-lg font-semibold text-slate-800">
-            No Batches Found
-          </h3>
+          <h3 className="mt-3 text-lg font-semibold text-slate-800">No Batches Found</h3>
           <p className="mt-1 text-sm text-slate-500">
             Try searching for other terms like &quot;Arjuna&quot;, &quot;Lakshya&quot;,
             &quot;JEE&quot;, or &quot;NEET&quot;.
@@ -136,9 +169,7 @@ export default function BatchesPage() {
         </div>
       )}
       {!hasMore && shown.length > 0 && (
-        <p className="mt-8 text-center text-sm text-slate-400">
-          ✨ All batches loaded
-        </p>
+        <p className="mt-8 text-center text-sm text-slate-400">✨ All batches loaded</p>
       )}
     </div>
   );

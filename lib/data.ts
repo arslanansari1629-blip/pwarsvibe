@@ -1,10 +1,17 @@
-// NEXUS Learning — cloned data set
-// All batch listing data is sourced from https://nexuslearnings.ai.studio/pw
-// Per-batch detail pages are templated from the real Arjuna JEE 2027 batch
-// (subjects, teachers, demo videos) collected from the source site.
+// NEXUS Learning — cloned data layer
+//
+// Batch data is sourced from the live API:
+//   https://nexuslearnings.ai.studio/api/batches?limit=100&page=1
+//
+// The All Batches listing fetches that endpoint at runtime (via /api/batches).
+// When the host has network egress (e.g. Vercel) it returns the full live set;
+// otherwise it falls back to FALLBACK_BATCHES below (the 20 batches that the
+// original /pw page displayed), which carry the real API field values.
 
 const IMG = "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/";
-const CF = "https://d2bps9p1kiy4ka.cloudfront.net/5eb393ee95fab7468a79d189/";
+
+export const API_URL =
+  "https://nexuslearnings.ai.studio/api/batches?limit=100&page=1";
 
 export type FilterTag =
   | "All"
@@ -34,282 +41,113 @@ export const FILTER_TABS: FilterTag[] = [
 export type Batch = {
   id: string;
   name: string;
+  byName: string;
   exam: string;
   language: string;
-  batchType: string;
-  image: string;
-  price: number;
-  discount: string;
-  free: boolean;
-  startDate: string;
+  photo: string;
+  amount: number;
+  start_date: string;
+  end_date: string;
+  slug: string;
+  isOffline: boolean;
   filters: FilterTag[];
 };
 
-export const BATCHES: Batch[] = [
-  {
-    id: "698ad3519549b300a5e1cc6a",
-    name: "Arjuna JEE 2027",
-    exam: "JEE",
-    language: "Hinglish",
-    batchType: "Multiple plans inside",
-    image: IMG + "bb464a1b-1525-48df-8c4e-a7e607038bf7.jpeg",
-    price: 3359,
-    discount: "100% OFF",
-    free: true,
-    startDate: "Started on 13 Apr 2026",
-    filters: ["All", "Online", "JEE", "Class 11", "Class 12"],
-  },
-  {
-    id: "6779345c20fa0756e4a7fd08",
-    name: "Lakshya JEE 2027",
-    exam: "JEE",
-    language: "Hinglish",
-    batchType: "Multiple plans inside",
-    image: IMG + "840830ff-b6f8-41c0-b969-f7f31bad92db.jpeg",
-    price: 2099,
-    discount: "100% OFF",
-    free: true,
-    startDate: "Started on 26 Mar 2026",
-    filters: ["All", "Online", "JEE", "Class 12"],
-  },
-  {
-    id: "698ad35209494b495cfcc9c4",
-    name: "Prayas 2027",
-    exam: "Academic & Competitive",
-    language: "Hinglish",
-    batchType: "PW Batch",
-    image: IMG + "6a95f5ca-dd0c-47a2-b208-02c695c0f037.png",
-    price: 2099,
-    discount: "100% OFF",
-    free: true,
-    startDate: "Started on 22 Apr 2026",
-    filters: ["All", "Online", "Class 12"],
-  },
-  {
-    id: "697cddabf050baa08837223e",
-    name: "PARISHRAM 2027 (Class 12th)",
-    exam: "Academic & Competitive",
-    language: "Hinglish",
-    batchType: "PW Batch",
-    image: IMG + "503428a1-41c2-4251-88b3-aa816ec9cffc.png",
-    price: 3080,
-    discount: "100% OFF",
-    free: true,
-    startDate: "Started on 23 Apr 2026",
-    filters: ["All", "Online", "Class 12"],
-  },
-  {
-    id: "69897f0a4c12aeb013d4ea52",
-    name: "Yakeen 2027",
-    exam: "Academic & Competitive",
-    language: "Hinglish",
-    batchType: "PW Batch",
-    image: IMG + "ae0f6c39-5c61-443e-8645-862da0d70c41.png",
-    price: 4899,
-    discount: "100% OFF",
-    free: true,
-    startDate: "Started on 15 Apr 2026",
-    filters: ["All", "Online", "NEET", "Class 12"],
-  },
-  {
-    id: "6ad06016c385d2692cc98989",
-    name: "Caiib Fastrack + MCQ Batch Dec 2026 with Test Series",
-    exam: "Academic & Competitive",
-    language: "Hinglish",
-    batchType: "PW Batch",
-    image: IMG + "8df420d4-26ed-45b7-86d4-82c2b547779c.png",
-    price: 3919,
-    discount: "100% OFF",
-    free: true,
-    startDate: "Started on 28 Oct 2027",
-    filters: ["All", "Online"],
-  },
-  {
-    id: "68bfffbee313bed3a8b9ace2",
-    name: "Super 1500 GATE 2028 Batch - (Hinglish) - Civil",
-    exam: "Academic & Competitive",
-    language: "Hinglish",
-    batchType: "PW Batch",
-    image: IMG + "bb464a1b-1525-48df-8c4e-a7e607038bf7.jpeg",
-    price: 2100,
-    discount: "100% OFF",
-    free: true,
-    startDate: "Started on 27 Sep 2027",
-    filters: ["All", "Online", "GATE"],
-  },
-  {
-    id: "6aec60ded15c522d06b54294",
-    name: "Uday Maharashtra (Class 11th) 2028",
-    exam: "Academic & Competitive",
-    language: "Bilingual",
-    batchType: "PW Batch",
-    image: IMG + "e48dc546-9465-41f3-b0b2-99617f6cd67e.png",
-    price: 5180,
-    discount: "100% OFF",
-    free: true,
-    startDate: "Started on 19 Jul 2027",
-    filters: ["All", "Online", "Class 11"],
-  },
-  {
-    id: "6aec6630c85bbe1d22845704",
-    name: "NEEV 2028 (Class 9th) Maharashtra",
-    exam: "Academic & Competitive",
-    language: "Bilingual",
-    batchType: "PW Batch",
-    image: IMG + "6cce7056-e3c5-4681-9447-14f068d3f4ba.png",
-    price: 4480,
-    discount: "100% OFF",
-    free: true,
-    startDate: "Started on 27 Jun 2027",
-    filters: ["All", "Online"],
-  },
-  {
-    id: "6ae08ddac5c318ccf9d4cff2",
-    name: "Pragati 2 PUC 2028",
-    exam: "Academic & Competitive",
-    language: "Kannada",
-    batchType: "PW Batch",
-    image: IMG + "dbd1dca6-01dd-4dc4-b8f2-de6d6e7f3442.png",
-    price: 4899,
-    discount: "100% OFF",
-    free: true,
-    startDate: "Started on 15 Jun 2027",
-    filters: ["All", "Online", "Class 12"],
-  },
-  {
-    id: "6aca0b5618a51d79e757e94f",
-    name: "Select 360 - Mains Test Series 2027 (हिंदी)",
-    exam: "Academic & Competitive",
-    language: "Hindi",
-    batchType: "PW Batch",
-    image: IMG + "4b33881b-8568-4cd2-b5fb-2b8ec7fa29ee.png",
-    price: 350,
-    discount: "100% OFF",
-    free: true,
-    startDate: "Started on 14 Jun 2027",
-    filters: ["All", "Online", "UPSC"],
-  },
-  {
-    id: "6ae093f37b4fd9488a1d7e51",
-    name: "Yakeen NEET Kannada 2028",
-    exam: "NEET",
-    language: "Kannada",
-    batchType: "PW Batch",
-    image: IMG + "22f65496-15eb-4ba8-8323-3278a6d13bf0.png",
-    price: 5599,
-    discount: "100% OFF",
-    free: true,
-    startDate: "Started on 08 Jun 2027",
-    filters: ["All", "Online", "NEET", "Class 12"],
-  },
-  {
-    id: "6ad1f45141e7cf0749ae68f5",
-    name: "Parishram Maharashtra HSC 2028",
-    exam: "Academic & Competitive",
-    language: "Bilingual",
-    batchType: "PW Batch",
-    image: IMG + "de04a34e-9fe2-4ab5-8c0d-87881350dd85.png",
-    price: 5320,
-    discount: "100% OFF",
-    free: true,
-    startDate: "Started on 18 May 2027",
-    filters: ["All", "Online", "Class 12"],
-  },
-  {
-    id: "6ae0a2a961306a7635da8950",
-    name: "Arjuna KCET 2028",
-    exam: "Academic & Competitive",
-    language: "Kannada",
-    batchType: "PW Batch",
-    image: IMG + "5d0d7746-d13e-4a4a-aa14-f3e44d4b0c98.png",
-    price: 4899,
-    discount: "100% OFF",
-    free: true,
-    startDate: "Started on 11 May 2027",
-    filters: ["All", "Online", "JEE", "Class 12"],
-  },
-  {
-    id: "6ae0ad7db2129ee42f36153f",
-    name: "Khadgam AP 10th Class 2028",
-    exam: "Academic & Competitive",
-    language: "Telugu",
-    batchType: "PW Batch",
-    image: IMG + "c4471e97-2c41-4ba9-a3ab-becf44d3b699.png",
-    price: 2799,
-    discount: "100% OFF",
-    free: true,
-    startDate: "Started on 10 May 2027",
-    filters: ["All", "Online"],
-  },
-  {
-    id: "6ae0aa9c1d682c0977acd5ff",
-    name: "Khadgam TG 10th Class 2028",
-    exam: "Academic & Competitive",
-    language: "Telugu",
-    batchType: "PW Batch",
-    image: IMG + "2fd6a9f1-6b02-455c-84b6-e9887e0cb5d1.png",
-    price: 2799,
-    discount: "100% OFF",
-    free: true,
-    startDate: "Started on 10 May 2027",
-    filters: ["All", "Online"],
-  },
-  {
-    id: "6acf358e070222b2b3b66b8a",
-    name: "UDAY Power Batch Target 2029 1.2 (FSA12AB27)",
-    exam: "Academic & Competitive",
-    language: "Hinglish",
-    batchType: "PW Batch",
-    image: IMG + "69e6176b-8080-40d6-b231-de35e8675184.jpg",
-    price: 7000,
-    discount: "100% OFF",
-    free: true,
-    startDate: "Started on 03 May 2027",
-    filters: ["All", "Online", "Class 12"],
-  },
-  {
-    id: "6ace093c7f34f9fab31cf0cd",
-    name: "UDAY Power Batch Target 2028 1.1 (FSA11AB27)",
-    exam: "Academic & Competitive",
-    language: "Hinglish",
-    batchType: "PW Batch",
-    image: IMG + "db61de9a-0770-444b-a9e1-952410110f00.jpg",
-    price: 7000,
-    discount: "100% OFF",
-    free: true,
-    startDate: "Started on 03 May 2027",
-    filters: ["All", "Online", "Class 12"],
-  },
-  {
-    id: "6ad31fce7d9f2b9f4bc34ee6",
-    name: "Udaan Gujarati 2028",
-    exam: "Academic & Competitive",
-    language: "Gujrati",
-    batchType: "PW Batch",
-    image: IMG + "fc8c5052-6fa2-4ff3-901a-a35cfa018dca.png",
-    price: 4620,
-    discount: "100% OFF",
-    free: true,
-    startDate: "Started on 27 Apr 2027",
-    filters: ["All", "Online"],
-  },
-  {
-    id: "6ad1ee7964c37506fc6196b7",
-    name: "Udaan 2028 (Class 10th) Maharashtra",
-    exam: "Academic & Competitive",
-    language: "Bilingual",
-    batchType: "PW Batch",
-    image: IMG + "4bda495f-4da0-465c-9bcf-487860ec2e42.png",
-    price: 5600,
-    discount: "100% OFF",
-    free: true,
-    startDate: "Started on 26 Apr 2027",
-    filters: ["All", "Online"],
-  },
-];
+// ---- 20 batches mirrored from the source /pw listing (real API values) ----
+export const FALLBACK_BATCHES: Batch[] = [
+  { id: "698ad3519549b300a5e1cc6a", name: "Arjuna JEE 2027", byName: "For IIT-JEE Aspirants", exam: "JEE", language: "Hinglish", photo: IMG + "bb464a1b-1525-48df-8c4e-a7e607038bf7.jpeg", amount: 2399, start_date: "13 Apr 2026", end_date: "01 Jul 2028", slug: "arjuna-jee-2027-243495", isOffline: false },
+  { id: "6779345c20fa0756e4a7fd08", name: "Lakshya JEE 2027", byName: "For JEE Aspirants", exam: "JEE", language: "Hinglish", photo: IMG + "840830ff-b6f8-41c0-b969-f7f31bad92db.jpeg", amount: 1499, start_date: "26 Mar 2026", end_date: "01 Jul 2027", slug: "lakshya-jee-2027-181537", isOffline: false },
+  { id: "698ad35209494b495cfcc9c4", name: "Prayas 2027", byName: "For IIT-JEE Aspirants", exam: "", language: "Hinglish", photo: IMG + "6a95f5ca-dd0c-47a2-b208-02c695c0f037.png", amount: 1499, start_date: "22 Apr 2026", end_date: "01 Jul 2027", slug: "prayas-2027-746901", isOffline: false },
+  { id: "697cddabf050baa08837223e", name: "PARISHRAM 2027 (Class 12th)", byName: "For Class 12th CBSE students", exam: "", language: "Hinglish", photo: IMG + "503428a1-41c2-4251-88b3-aa816ec9cffc.png", amount: 2200, start_date: "23 Apr 2026", end_date: "01 Apr 2027", slug: "parishram-2027--class-12th--570280", isOffline: false },
+  { id: "69897f0a4c12aeb013d4ea52", name: "Yakeen 2027", byName: "For NEET Aspirants", exam: "", language: "Hinglish", photo: IMG + "ae0f6c39-5c61-443e-8645-862da0d70c41.png", amount: 3499, start_date: "15 Apr 2026", end_date: "01 Jul 2027", slug: "yakeen-2027-995984", isOffline: false },
+  { id: "6ad06016c385d2692cc98989", name: "Caiib Fastrack + MCQ Batch Dec 2026 with Test Series", byName: "This batch is ideal for CAIIB aspirants preparing for the Dec 2026 examination.", exam: "", language: "Hinglish", photo: IMG + "8df420d4-26ed-45b7-86d4-82c2b547779c.png", amount: 2799, start_date: "28 Oct 2027", end_date: "01 Aug 2048", slug: "caiib-fastrack---mcq-batch-dec-2026-with-test-series-555604", isOffline: false },
+  { id: "68bfffbee313bed3a8b9ace2", name: "Super 1500 GATE 2028 Batch - (Hinglish) - Civil", byName: "Targeted Batch For GATE Aspirants", exam: "", language: "Hinglish", photo: IMG + "bb464a1b-1525-48df-8c4e-a7e607038bf7.jpeg", amount: 1500, start_date: "27 Sep 2027", end_date: "31 Mar 2028", slug: "super-1500-gate-2028-batch----hinglish----civil-066693", isOffline: false },
+  { id: "6aec60ded15c522d06b54294", name: "Uday Maharashtra (Class 11th) 2028", byName: "Targeted Batch for Class 11th Maharashtra Board Student", exam: "", language: "Bilingual", photo: IMG + "e48dc546-9465-41f3-b0b2-99617f6cd67e.png", amount: 3700, start_date: "19 Jul 2027", end_date: "31 May 2028", slug: "uday-maharashtra--class-11th--2028-159190", isOffline: false },
+  { id: "6aec6630c85bbe1d22845704", name: "NEEV 2028 (Class 9th) Maharashtra", byName: "Targeted Batch for Class 9th Maharashtra Board Student", exam: "", language: "Bilingual", photo: IMG + "6cce7056-e3c5-4681-9447-14f068d3f4ba.png", amount: 3200, start_date: "27 Jun 2027", end_date: "31 May 2028", slug: "neev-2028--class-9th--maharashtra-542760", isOffline: false },
+  { id: "6ae08ddac5c318ccf9d4cff2", name: "Pragati 2 PUC 2028", byName: "Targeted Batch for 2nd PUC", exam: "", language: "Kannada", photo: IMG + "dbd1dca6-01dd-4dc4-b8f2-de6d6e7f3442.png", amount: 3499, start_date: "15 Jun 2027", end_date: "01 Jun 2028", slug: "pragati-2-puc-2028-645619", isOffline: false },
+  { id: "6aca0b5618a51d79e757e94f", name: "Select 360 - Mains Test Series 2027 (हिंदी)", byName: "Mains Test Series Select 360", exam: "", language: "Hindi", photo: IMG + "4b33881b-8568-4cd2-b5fb-2b8ec7fa29ee.png", amount: 250, start_date: "14 Jun 2027", end_date: "30 Sep 2027", slug: "select-360---mains-test-series-2027--हिंदी--737763", isOffline: false },
+  { id: "6ae093f37b4fd9488a1d7e51", name: "Yakeen NEET Kannada 2028", byName: "Targeted Batch for Karnataka NEET Aspirants", exam: "NEET", language: "Kannada", photo: IMG + "22f65496-15eb-4ba8-8323-3278a6d13bf0.png", amount: 3999, start_date: "08 Jun 2027", end_date: "01 Jun 2028", slug: "yakeen-neet-kannada-2028-998187", isOffline: false },
+  { id: "6ad1f45141e7cf0749ae68f5", name: "Parishram Maharashtra HSC 2028", byName: "Targeted Batch for 12th Maharashtra Board Students", exam: "", language: "Bilingual", photo: IMG + "de04a34e-9fe2-4ab5-8c0d-87881350dd85.png", amount: 3800, start_date: "18 May 2027", end_date: "31 May 2028", slug: "parishram-maharashtra-hsc-2028-461408", isOffline: false },
+  { id: "6ae0a2a961306a7635da8950", name: "Arjuna KCET 2028", byName: "Targeted Batch for Karnataka 1st PUC Aspirants", exam: "", language: "Kannada", photo: IMG + "5d0d7746-d13e-4a4a-aa14-f3e44d4b0c98.png", amount: 3499, start_date: "11 May 2027", end_date: "01 Jun 2028", slug: "arjuna-kcet-2028-522678", isOffline: false },
+  { id: "6ae0ad7db2129ee42f36153f", name: "Khadgam AP 10th Class 2028", byName: "Targeted Batch for Andhra Pradesh Class 10th 2028 Aspirants", exam: "", language: "Telugu", photo: IMG + "c4471e97-2c41-4ba9-a3ab-becf44d3b699.png", amount: 1999, start_date: "10 May 2027", end_date: "01 Jun 2027", slug: "khadgam-ap-10th-class-2028-358253", isOffline: false },
+  { id: "6ae0aa9c1d682c0977acd5ff", name: "Khadgam TG 10th Class 2028", byName: "Targeted Batch for Telangana Class 10th 2028 Aspirants", exam: "", language: "Telugu", photo: IMG + "2fd6a9f1-6b02-455c-84b6-e9887e0cb5d1.png", amount: 1999, start_date: "10 May 2027", end_date: "31 May 2027", slug: "khadgam-tg-10th-class-2028-209945", isOffline: false },
+  { id: "6acf358e070222b2b3b66b8a", name: "UDAY Power Batch Target 2029 1.2 (FSA12AB27)", byName: "UDAY Power Batch Target 2029 1.2 (FSA12AB27)", exam: "", language: "Hinglish", photo: IMG + "69e6176b-8080-40d6-b231-de35e8675184.jpg", amount: 5000, start_date: "03 May 2027", end_date: "01 Apr 2029", slug: "uday-power-batch-target-2029-1-2--fsa12ab27--496075", isOffline: false },
+  { id: "6ace093c7f34f9fab31cf0cd", name: "UDAY Power Batch Target 2028 1.1 (FSA11AB27)", byName: "UDAY Power Batch Target 2028 1.1 (FSA11AB27)", exam: "", language: "Hinglish", photo: IMG + "db61de9a-0770-444b-a9e1-952410110f00.jpg", amount: 5000, start_date: "03 May 2027", end_date: "01 Apr 2028", slug: "uday-power-batch-target-2028-1-1--fsa11ab27--628401", isOffline: false },
+  { id: "6ad31fce7d9f2b9f4bc34ee6", name: "Udaan Gujarati 2028", byName: "Udaan (Class 10th) Gujarati 2028", exam: "", language: "Gujrati", photo: IMG + "fc8c5052-6fa2-4ff3-901a-a35cfa018dca.png", amount: 3300, start_date: "27 Apr 2027", end_date: "01 Jun 2028", slug: "udaan-gujarati-2028-739302", isOffline: false },
+  { id: "6ad1ee7964c37506fc6196b7", name: "Udaan 2028 (Class 10th) Maharashtra", byName: "Targeted Batch for 10th Maharashtra Board Students", exam: "", language: "Bilingual", photo: IMG + "4bda495f-4da0-465c-9bcf-487860ec2e42.png", amount: 4000, start_date: "26 Apr 2027", end_date: "31 May 2028", slug: "udaan-2028--class-10th--maharashtra-685550", isOffline: false },
+].map((b) => ({ ...b, filters: deriveFilters(b) }));
 
-export function getBatchById(id: string): Batch | undefined {
-  return BATCHES.find((b) => b.id === id);
+// ---- Map the upstream API shape into our Batch type ----
+type ApiBatch = {
+  id: string;
+  batch_id?: string;
+  name: string;
+  byName?: string;
+  exam?: string;
+  language?: string;
+  photo?: string;
+  amount?: number;
+  start_date?: string;
+  end_date?: string;
+  slug?: string;
+  isOffline?: boolean;
+};
+
+function deriveFilters(b: {
+  exam: string;
+  name: string;
+  isOffline: boolean;
+}): FilterTag[] {
+  const f = new Set<FilterTag>(["All"]);
+  f.add(b.isOffline ? "Offline" : "Online");
+  const t = (b.exam + " " + b.name).toLowerCase();
+  if (b.exam === "JEE" || /jee|kcet|eapcet|mht-cet/.test(t)) f.add("JEE");
+  if (b.exam === "NEET" || t.includes("neet")) f.add("NEET");
+  if (t.includes("gate")) f.add("GATE");
+  if (/upsc|prelims|mains|civil services/.test(t)) f.add("UPSC");
+  if (t.includes("olympiad")) f.add("Olympiad");
+  if (/class 11|11th|1st puc|inter 1st/.test(t)) f.add("Class 11");
+  if (/class 12|12th|2nd puc|inter 2nd|hsc/.test(t)) f.add("Class 12");
+  return Array.from(f);
+}
+
+export function normalizeBatch(a: ApiBatch): Batch {
+  const id = a.batch_id || a.id;
+  const base: Omit<Batch, "filters"> = {
+    id,
+    name: a.name,
+    byName: a.byName || "",
+    exam: a.exam || "",
+    language: a.language || "",
+    photo: a.photo || "",
+    amount: a.amount || 0,
+    start_date: a.start_date || "",
+    end_date: a.end_date || "",
+    slug: a.slug || "",
+    isOffline: !!a.isOffline,
+  };
+  return { ...base, filters: deriveFilters(base) };
+}
+
+// ---- Fetch batches: live API when reachable, else baked-in fallback ----
+export async function fetchBatches(): Promise<{
+  batches: Batch[];
+  source: "live" | "fallback";
+}> {
+  try {
+    const res = await fetch(API_URL, { cache: "no-store" });
+    if (!res.ok) throw new Error("upstream error");
+    const json = await res.json();
+    const batches = (json.batches as ApiBatch[]).map(normalizeBatch);
+    return { batches, source: "live" };
+  } catch {
+    return { batches: FALLBACK_BATCHES, source: "fallback" };
+  }
+}
+
+export async function getBatchById(id: string): Promise<Batch | undefined> {
+  const { batches } = await fetchBatches();
+  return batches.find((b) => b.id === id);
 }
 
 // ---- Teachers (sourced from Arjuna JEE 2027 "Know Your Teachers") ----
@@ -335,7 +173,6 @@ const TEACHERS: Teacher[] = [
   { name: "Saleem Ahmad Sir", subject: "Physics", field: "Physics", exp: 13, image: IMG + "60062667-872c-4451-b40a-36cc36e1b7b3.png" },
 ];
 
-// ---- Subject sets per exam type ----
 type SubjectInfo = { name: string; lectures: number; chapters: number; field: Teacher["field"]; icon: string };
 const SUBJECT_ICONS: Record<Teacher["field"], string> = {
   Physics: IMG + "a66e1a97-1462-4829-9efd-7168bdd9b726.png",
@@ -365,7 +202,6 @@ const SUBJECT_SETS: Record<string, SubjectInfo[]> = {
   ],
 };
 
-// ---- Demo videos (sourced from Arjuna JEE 2027 enroll page) ----
 export type DemoVideo = { title: string; type: string; by: string; date: string; thumb: string };
 const DEMO_THUMBS = [
   IMG + "e28f06f5-a560-46f8-a8c7-72f8384ac356.png",
@@ -383,14 +219,7 @@ const DEMO_TITLES = [
   "Demo Lecture By Sachin Jakhar Sir",
   "Demo Lecture of Pankaj Sijariya Sir",
 ];
-const DEMO_DATES = [
-  "13 March 2026",
-  "13 March 2026",
-  "13 March 2026",
-  "13 March 2026",
-  "13 March 2026",
-  "13 March 2026",
-];
+const DEMO_DATES = ["13 March 2026", "13 March 2026", "13 March 2026", "13 March 2026", "13 March 2026", "13 March 2026"];
 
 export type BatchDetail = {
   subjects: SubjectInfo[];
@@ -426,9 +255,9 @@ export function getBatchDetail(batch: Batch): BatchDetail {
   const subjectsLine = subjects.map((s) => s.name).join(", ");
   const includes = [
     "Course Duration: Bridge Course Start : 03 April 2026",
-    "Syllabus Class Start : " + batch.startDate.replace("Started on ", ""),
+    "Syllabus Class Start : " + (batch.start_date || ""),
     "Syllabus Class End : 31 January 2027",
-    "Validity: 30 June 2028",
+    "Validity: " + (batch.end_date || "30 June 2028"),
     "Mode of Lectures: Live Online",
     "Schedule: 2 Classes/Per day, Classes will be held for 5 days/per week",
     "Exam guidance at our PW Offline centers",
@@ -439,15 +268,7 @@ export function getBatchDetail(batch: Batch): BatchDetail {
   return { subjects, teachers, demoVideos, includes, subjectsLine };
 }
 
-export const NAV_LINKS = [
-  "Study",
-  "Batches",
-  "All Classes",
-  "All Tests",
-  "Khazana",
-  "Community",
-  "Pi Pro",
-];
+export const NAV_LINKS = ["Study", "Batches", "All Classes", "All Tests", "Khazana", "Community", "Pi Pro"];
 
 export const SITE = {
   name: "NEXUS Learning",

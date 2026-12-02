@@ -3,13 +3,15 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getBatchById, getBatchDetail } from "@/lib/data";
 
-export default function DemoVideoPage({
+export const dynamic = "force-dynamic";
+
+export default async function DemoVideoPage({
   searchParams,
 }: {
   searchParams: { id?: string; batch_name?: string };
 }) {
   const id = searchParams.id;
-  const batch = id ? getBatchById(id) : undefined;
+  const batch = id ? await getBatchById(id) : undefined;
   if (!batch) notFound();
 
   const detail = getBatchDetail(batch);

@@ -3,16 +3,19 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getBatchById, getBatchDetail } from "@/lib/data";
 
-export default function EnrollPage({
+export const dynamic = "force-dynamic";
+
+export default async function EnrollPage({
   searchParams,
 }: {
   searchParams: { id?: string; batchid?: string };
 }) {
   const id = searchParams.batchid;
-  const batch = id ? getBatchById(id) : undefined;
+  const batch = id ? await getBatchById(id) : undefined;
   if (!batch) notFound();
 
   const detail = getBatchDetail(batch);
+  const examLabel = batch.exam || "Academic & Competitive";
 
   return (
     <div className="container-page py-8">
@@ -31,7 +34,7 @@ export default function EnrollPage({
           {/* Banner */}
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
             <Image
-              src={batch.image}
+              src={batch.photo}
               alt={batch.name}
               width={900}
               height={360}
@@ -40,15 +43,17 @@ export default function EnrollPage({
             />
             <div className="p-6">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="chip bg-brand-50 text-brand-700">{batch.exam}</span>
+                <span className="chip bg-brand-50 text-brand-700">{examLabel}</span>
                 <span className="chip">{batch.language}</span>
-                <span className="chip">{batch.batchType}</span>
+                <span className="chip">
+                  {batch.isOffline ? "Offline Batch" : "Multiple plans inside"}
+                </span>
               </div>
               <h1 className="mt-3 text-2xl font-extrabold text-slate-900 sm:text-3xl">
                 {batch.name}
               </h1>
               <p className="mt-2 text-sm text-slate-500">
-                📖 {batch.exam} · Ongoing | {batch.startDate}
+                📖 {examLabel} · Ongoing | Started on {batch.start_date}
               </p>
             </div>
           </div>
@@ -146,17 +151,11 @@ export default function EnrollPage({
         <aside className="lg:col-span-1">
           <div className="sticky top-20 space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
             <div className="flex items-baseline gap-2">
-              {batch.free ? (
-                <span className="text-3xl font-extrabold text-brand-600">Free</span>
-              ) : (
-                <span className="text-3xl font-extrabold text-slate-900">
-                  ₹{batch.price}
-                </span>
-              )}
-              <span className="text-sm text-slate-400 line-through">₹{batch.price}</span>
+              <span className="text-3xl font-extrabold text-brand-600">Free</span>
+              <span className="text-sm text-slate-400 line-through">₹{batch.amount}</span>
             </div>
             <span className="inline-block rounded bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-700">
-              {batch.discount}
+              100% OFF
             </span>
 
             <button className="btn-primary w-full">Enroll Now</button>
